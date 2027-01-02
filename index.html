@@ -259,6 +259,29 @@
     .previewCol { container-type: normal; }
     .cardShell { width: auto; max-width: 470px; }
   }
+  /* 🔄 카메라 바꾸기: 짧은 한글 라벨이 잘리지 않게 */
+  .btnFlip { white-space: nowrap; }
+  /* 🔒 긴 누르기 '이미지 저장' 막기 (저장 버튼·입력칸만 허용) */
+  body { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  input, textarea, select { -webkit-user-select: text; user-select: text; }
+
+  /* ---------- 💜 저작권 3종: 사용 약속(기기당 한 번) + 하단 서명 ---------- */
+  .promiseModal { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 22px; background: rgba(74, 44, 58, .42); }
+  .promiseModal[hidden] { display: none; }
+  .promiseCard { width: 100%; max-width: 360px; background: #fff; border-radius: 26px; padding: 26px 22px 20px; text-align: center; box-shadow: 0 22px 60px rgba(80, 50, 90, .3); border: 3px solid #e6dcff; font-family: "Noto Sans KR", sans-serif; }
+  .promiseHeart { font-size: 34px; line-height: 1; }
+  .promiseTitle { font-family: "Jua", sans-serif; font-size: 28px; color: #5b3a9a; margin: 8px 0 14px; font-weight: 400; }
+  .promiseRule { border-radius: 14px; padding: 10px 12px; font-weight: 900; font-size: 15.5px; margin-top: 8px; }
+  .promiseRule.free { background: #efe8ff; color: #5b3a9a; }
+  .promiseRule.paid { background: #fff0f4; color: #b03a65; }
+  .promiseBtn { margin-top: 16px; width: 100%; min-height: 54px; border-radius: 16px; background: linear-gradient(180deg, #b9a2ff, #8967e8); color: #fff; font-size: 19px; font-weight: 900; box-shadow: 0 5px 0 #6446bf; }
+  .promiseBtn:active { box-shadow: 0 2px 0 #6446bf; }
+  .promiseNote { margin-top: 12px; font-size: 13.5px; font-weight: 800; color: #7a6a9a; }
+  .promiseCopy { margin-top: 4px; font-size: 12.5px; color: #a99cbc; font-weight: 700; }
+  .lucyFoot { text-align: center; font-size: 13px; font-weight: 700; color: #9a7f92; margin: 16px auto 0; line-height: 1.5; }
+  .lucyFoot b { color: #7c5a8a; }
+  @media (min-width: 821px) and (max-height: 820px) { .lucyFoot { margin-top: 6px; font-size: 11.5px; } }
+  @media print { .promiseModal, .lucyFoot { display: none !important; } }
 </style>
 </head>
 <body>
@@ -330,7 +353,7 @@
         <div id="camLiveRow" class="hidden">
           <button type="button" class="btnPink btnBig" id="shootBtn">찰칵! 사진 찍기</button>
           <div class="btnRow mt">
-            <button type="button" class="btnSoft" id="flipBtn">🔄 앞뒤 바꾸기</button>
+            <button type="button" class="btnSoft btnFlip hidden" id="flipBtn">🔄 카메라 바꾸기</button>
             <button type="button" class="btnSoft" id="camOffBtn">카메라 끄기</button>
           </div>
           <button type="button" class="btnSoft btnFull mt" id="uploadBtn2">🖼️ 사진 올리기</button>
@@ -372,10 +395,10 @@
 
         <div class="toggleRow">
           <div>
-            <div class="tText">✂️ 배경 지우기</div>
+            <div class="tText">✂️ 누끼 따기</div>
             <div class="tSub">사람만 남기고 뒤 배경을 지워요.<br>사진은 밖으로 안 나가요.</div>
           </div>
-          <label class="switch" aria-label="배경 지우기 켜기 끄기">
+          <label class="switch" aria-label="누끼 따기 켜기 끄기">
             <input type="checkbox" id="bgRemoveToggle">
             <span class="track"></span><span class="thumb"></span>
           </label>
@@ -383,10 +406,10 @@
 
         <div class="toggleRow">
           <div>
-            <div class="tText">🤍 스티커 테두리</div>
+            <div class="tText">🤍 하얀 테두리</div>
             <div class="tSub">누끼 딴 사람 둘레에 하얀 스티커 선을 둘러요.</div>
           </div>
-          <label class="switch" aria-label="스티커 테두리 켜기 끄기">
+          <label class="switch" aria-label="하얀 테두리 켜기 끄기">
             <input type="checkbox" id="borderToggle" checked>
             <span class="track"></span><span class="thumb"></span>
           </label>
@@ -431,11 +454,46 @@
       </section>
     </div>
   </div>
+  <p class="lucyFoot"><b>@lucy_ssam_2000</b> · 수업·가정에서 무료로 사용해 주세요 · 유료 강의·기관 사용은 인스타 DM 문의</p>
+</div>
+
+<!-- 💜 저작권 3종: 기기당 처음 한 번 뜨는 '사용 약속' -->
+<div class="promiseModal" id="promiseModal" role="dialog" aria-modal="true" aria-labelledby="promiseTitle" hidden>
+  <div class="promiseCard">
+    <div class="promiseHeart" aria-hidden="true">💜</div>
+    <h2 class="promiseTitle" id="promiseTitle">사용 약속</h2>
+    <div class="promiseRule free">학교·유치원·가정 무료</div>
+    <div class="promiseRule paid">유료 강의·학원·재배포 금지</div>
+    <button type="button" class="promiseBtn" id="promiseOk">확인하고 시작</button>
+    <div class="promiseNote">유료 강의·기관 사용은 인스타 DM 문의</div>
+    <div class="promiseCopy">© 2026 루시쌤 (@lucy_ssam_2000)</div>
+  </div>
 </div>
 
 <script>
 (function () {
   "use strict";
+  /* ---------- 💜 저작권 3종: 사용 약속(기기당 한 번) + 긴 누르기 저장 막기 ---------- */
+  (function () {
+    var pm = document.getElementById("promiseModal");
+    if (pm) {
+      var seen = false;
+      try { seen = localStorage.getItem("lucyPhotocardPromise_v1") === "1"; } catch (e) {}
+      if (!seen) pm.hidden = false;
+      var ok = document.getElementById("promiseOk");
+      if (ok) ok.addEventListener("click", function () {
+        pm.hidden = true;
+        try { localStorage.setItem("lucyPhotocardPromise_v1", "1"); } catch (e) {}
+      });
+    }
+    document.addEventListener("contextmenu", function (e) {
+      var t = e.target;
+      if (t && t.closest && t.closest("#saveBtn, #downloadBtn, input, textarea, select")) return;
+      e.preventDefault();
+    }, { capture: true });
+  })();
+
+
   var W = 1240, H = 1754;
   var PHOTO = { x: 90, y: 318, w: 1060, h: 872, r: 52 };
 
@@ -1395,10 +1453,15 @@
     sc.globalCompositeOperation = "source-in";
     sc.fillStyle = "#ffffff";
     sc.fillRect(0, 0, w, h);
-    /* 2) 실루엣을 사방으로 조금씩 밀어 그려 도톰한 흰 테두리로 불려요 */
-    var R = Math.max(10, Math.round(Math.max(w, h) * 0.016));
+    /* 2) 실루엣을 사방으로 촘촘히 밀어 그려 도톰하고 매끈한 흰 테두리로 불려요 */
+    var R = Math.max(12, Math.round(Math.max(w, h) * 0.019));
     oc.drawImage(sil, 0, 0);
-    var rings = [{ r: R, n: 24 }, { r: R * 0.68, n: 18 }, { r: R * 0.36, n: 12 }];
+    var rings = [
+      { r: R, n: Math.max(28, Math.round(R * 1.9)) },
+      { r: R * 0.74, n: Math.max(20, Math.round(R * 1.4)) },
+      { r: R * 0.46, n: Math.max(14, Math.round(R * 0.9)) },
+      { r: R * 0.2, n: 12 }
+    ];
     for (var k = 0; k < rings.length; k++) {
       for (var i = 0; i < rings[k].n; i++) {
         var a = i / rings[k].n * Math.PI * 2;
@@ -1472,7 +1535,7 @@
     if (cutoutBusy) { cutoutAgain = true; return; }
     cutoutBusy = true;
     var token = ++cutoutSeq;
-    setCamMsg("✂️ 배경을 지우는 중이에요… 잠깐만요.", false);
+    setCamMsg("✂️ 누끼를 따는 중이에요… 잠깐만요.", false);
     var base = beautyToggle.checked ? makeBeautified(src) : src;
     cutoutFor(base).then(function (cut) {
       cutoutBusy = false;
@@ -1490,7 +1553,7 @@
       cutoutSrc = src; cutoutCanvas = cut;
       styledSrc = null; styledCanvas = null; styledBorder = null;
       applyStyled();
-      setCamMsg("배경을 지웠어요! 🤍 스티커 테두리로 바꿀 수도 있어요.", false);
+      setCamMsg("누끼를 땄어요! 🤍 하얀 테두리를 켜면 스티커처럼 예뻐요.", false);
     }).catch(function () {
       cutoutBusy = false;
       if (token !== cutoutSeq) {
@@ -1500,21 +1563,21 @@
       /* 도구를 못 불러왔을 때: 원래 사진으로 우아하게 폴백 */
       bgRemoveOn = false; bgRemoveToggle.checked = false;
       applyBeauty(); redraw();
-      setCamMsg("배경 지우기 도구를 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요. 지금은 원래 사진 그대로 꾸며 드려요.", true);
+      setCamMsg("누끼 따기 도구를 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요. 지금은 원래 사진 그대로 꾸며 드려요.", true);
     });
   }
 
   bgRemoveToggle.addEventListener("change", function () {
     bgRemoveOn = bgRemoveToggle.checked;
     if (!bgRemoveOn) { applyBeauty(); redraw(); return; }
-    if (!segInstance) setCamMsg("✂️ 배경 지우기 도구를 준비하고 있어요…", false);
+    if (!segInstance) setCamMsg("✂️ 누끼 따기 도구를 준비하고 있어요…", false);
     loadSegmenter().then(function () {
       if (!bgRemoveOn) return;
       if (photoSource) requestCutout();
       else setCamMsg("준비됐어요! 사진을 찍거나 올리면 뒤 배경을 지워 드려요.", false);
     }).catch(function () {
       bgRemoveOn = false; bgRemoveToggle.checked = false;
-      setCamMsg("배경 지우기 도구를 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요. 지금은 원래 사진 그대로 꾸며 드려요.", true);
+      setCamMsg("누끼 따기 도구를 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요. 지금은 원래 사진 그대로 꾸며 드려요.", true);
     });
   });
   borderToggle.addEventListener("change", function () {
@@ -1878,9 +1941,9 @@
   var uploadBtn = document.getElementById("uploadBtn");
   var flipBtn = document.getElementById("flipBtn");
   var camOffBtn = document.getElementById("camOffBtn");
-  /* 앞뒤 바꾸기는 폰에서만 보여요. 컴퓨터는 '카메라 고르기'로 골라요. */
-  flipBtn.classList.toggle("hidden", !phoneMode);
-  if (!phoneMode) camOffBtn.style.gridColumn = "1 / -1";
+  /* 카메라가 두 개 이상이면 '🔄 카메라 바꾸기' 버튼이 나타나요.
+     (폰 앞뒤 카메라·실물화상기·웹캠 여러 개) 버튼에는 지금 카메라의 앞/뒷면만 짧게 보여요. */
+  flipBtn.classList.add("hidden");
 
   function applyPrimary() {
     primaryPhotoBtn.textContent = primaryMode === "native" ? "📷 사진 찍기" : "📷 카메라 켜기";
@@ -1920,7 +1983,56 @@
   }
 
   var camAttempt = 0;
-  var facingMode = "user";   /* 폰은 전면(셀카)부터, '앞뒤 바꾸기'로 후면도 돼요 */
+  var facingMode = "user";   /* 폰은 전면(셀카)부터, '카메라 바꾸기'로 후면도 돼요 */
+  var cameras = [];          /* 쓸 수 있는 카메라 목록 (권한을 허용하면 이름이 보여요) */
+  var activeDeviceId = "";   /* 지금 켜진 카메라 */
+  var cameraFacing = "";     /* "front"(앞면) · "back"(뒷면) · ""(모름) */
+
+  /* 안드로이드 크롬은 카메라 이름에 "camera2 1, facing front" 같은 영어 원문을 줘요.
+     facingMode(우선) 또는 이름에서 앞면·뒷면만 짧게 골라 냅니다. */
+  function cameraFacingFrom(text) {
+    text = String(text || "").toLowerCase();
+    if (!text) return "";
+    if (/environment|\brear\b|\bback\b|후면/.test(text)) return "back";
+    if (/\buser\b|\bfront\b|전면/.test(text)) return "front";
+    return "";
+  }
+  function updateSwitchCamBtn() {
+    if (cameras.length < 2) { flipBtn.classList.add("hidden"); flipBtn.hidden = true; return; }
+    var label = "";
+    cameras.forEach(function (c) { if (c.deviceId === activeDeviceId) label = c.label; });
+    var facing = cameraFacing || cameraFacingFrom(label);
+    if (facing === "front") flipBtn.textContent = "🔄 카메라 바꾸기 (앞면)";
+    else if (facing === "back") flipBtn.textContent = "🔄 카메라 바꾸기 (뒷면)";
+    else flipBtn.textContent = "🔄 카메라 바꾸기";
+    flipBtn.hidden = false;
+    flipBtn.classList.remove("hidden");
+  }
+  /* 새 카메라를 열기 전에 쓰던 카메라를 바로 놓아 줘요 (폰은 카메라를 한 대씩만 켤 수 있어요) */
+  function stopTracksQuick() {
+    if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+    stream = null;
+    if (video.srcObject) video.srcObject = null;
+  }
+  /* 고른 카메라(deviceId) → 앞/뒤(facingMode) → 아무 카메라 순으로 시도해요.
+     데스크탑 웹캠·실물화상기는 좋은 조건을 거부하기도 해서 { video: true }까지 내려가면 대부분 켜져요. */
+  function requestVideoStream(deviceId) {
+    var attempts = [];
+    if (deviceId) {
+      attempts.push({ video: { deviceId: { exact: deviceId }, width: { ideal: 1600 }, height: { ideal: 1200 } }, audio: false });
+    }
+    attempts.push({ video: { facingMode: { ideal: facingMode }, width: { ideal: 1600 }, height: { ideal: 1200 } }, audio: false });
+    attempts.push({ video: true, audio: false });
+    function tryAt(i) {
+      return navigator.mediaDevices.getUserMedia(attempts[i]).catch(function (err) {
+        var name = err && err.name ? err.name : "";
+        var retryable = name === "OverconstrainedError" || name === "NotFoundError" || name === "DevicesNotFoundError";
+        if (!retryable || i >= attempts.length - 1) throw err;
+        return tryAt(i + 1);
+      });
+    }
+    return tryAt(0);
+  }
   function startCamera(deviceId) {
     if (!liveCameraPossible()) {
       livePossible = false;
@@ -1932,6 +2044,8 @@
       return;
     }
     var attempt = ++camAttempt;
+    /* 쓰던 카메라가 있으면 트랙을 깨끗이 끄고 새 카메라를 열어요 */
+    stopTracksQuick();
     setCamMsg("카메라를 켜는 중이에요. 허용 창이 뜨면 '허용'을 눌러 주세요.", false);
     /* 오래 걸려도 버튼을 파일 탐색기 쪽으로 바꾸지 않아요. 허용 창을 기다리는 중일 수 있어요. */
     var slowTimer = setTimeout(function () {
@@ -1941,22 +2055,18 @@
           : "허용 창이 떴으면 '허용'을 눌러 주세요. 창이 안 보이면 주소창의 카메라 아이콘을 눌러 허용해 주세요.", false);
       }
     }, 10000);
-    var constraints = deviceId
-      ? { video: { deviceId: { exact: deviceId }, width: { ideal: 1600 }, height: { ideal: 1200 } }, audio: false }
-      : { video: { facingMode: { ideal: facingMode }, width: { ideal: 1600 }, height: { ideal: 1200 } }, audio: false };
-    navigator.mediaDevices.getUserMedia(constraints)
-      .catch(function (err) {
-        // 허용 거부면 다시 묻지 않아요. 기기 조건이 안 맞을 때만 단순하게 재시도해요.
-        if (err && (err.name === "OverconstrainedError" || err.name === "NotFoundError")) {
-          return navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-        }
-        throw err;
-      })
+    requestVideoStream(deviceId)
       .then(function (s) {
         clearTimeout(slowTimer);
         if (attempt !== camAttempt) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
         stopStream();
         stream = s;
+        var track = s.getVideoTracks()[0];
+        var settings = track && track.getSettings ? track.getSettings() : {};
+        if (settings.deviceId) activeDeviceId = settings.deviceId;
+        cameraFacing = cameraFacingFrom(settings.facingMode) || cameraFacingFrom(track && track.label);
+        if (cameraFacing === "front") { facingMode = "user"; mirrorToggle.checked = true; }
+        else if (cameraFacing === "back") { facingMode = "environment"; mirrorToggle.checked = false; }
         video.srcObject = s;
         video.muted = true;
         video.classList.toggle("mirror", mirrorToggle.checked);
@@ -1988,7 +2098,7 @@
         if (err && err.name) why += " (오류: " + err.name + ")";
         cameraFail(
           why + " 그런 다음 ‘카메라 켜기’를 다시 눌러 주세요.",
-          why + " ‘카메라 켜기’를 다시 누르거나, 아래 ‘카메라 앱으로 찍기’로 찍어 주세요."
+          why + " ‘카메라 켜기’를 다시 누르거나, 아래 ‘카메라 앱으로 찍기’로도 찍어 주세요."
         );
         redraw();
       });
@@ -1997,21 +2107,43 @@
   function refreshCamList() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
     navigator.mediaDevices.enumerateDevices().then(function (devices) {
-      var cams = devices.filter(function (d) { return d.kind === "videoinput"; });
+      var cams = devices.filter(function (d) { return d.kind === "videoinput" && d.deviceId; });
+      cameras = cams.map(function (cam, i) {
+        return { deviceId: cam.deviceId, label: cam.label || ("카메라 " + (i + 1)) };
+      });
+      if (!activeDeviceId && cameras.length) {
+        var tr = stream && stream.getVideoTracks()[0];
+        var st = tr && tr.getSettings ? tr.getSettings() : {};
+        if (st.deviceId) activeDeviceId = st.deviceId;
+      }
+      updateSwitchCamBtn();
       if (cams.length < 2) { camSelectWrap.classList.add("hidden"); return; }
-      var current = stream && stream.getVideoTracks()[0] ? stream.getVideoTracks()[0].getSettings().deviceId : "";
+      var current = activeDeviceId || (stream && stream.getVideoTracks()[0] ? stream.getVideoTracks()[0].getSettings().deviceId : "");
       camSelect.innerHTML = "";
       cams.forEach(function (cam, i) {
         var opt = document.createElement("option");
         opt.value = cam.deviceId;
-        opt.textContent = cam.label || ("카메라 " + (i + 1));
+        /* 안드로이드의 영어 원문(camera2 0, facing front) 대신 짧은 한글 이름으로 보여 줘요 */
+        var cf = cameraFacingFrom(cam.label);
+        opt.textContent = cf === "front" ? "앞면 카메라" : cf === "back" ? "뒷면 카메라" : (cam.label || ("카메라 " + (i + 1)));
         if (cam.deviceId === current) opt.selected = true;
         camSelect.appendChild(opt);
       });
       camSelectWrap.classList.remove("hidden");
     }).catch(function () { /* 목록을 못 가져와도 촬영은 계속 */ });
   }
-  camSelect.addEventListener("change", function () { startCamera(camSelect.value); });
+  camSelect.addEventListener("change", function () {
+    var nextId = camSelect.value;
+    var nextCam = null;
+    cameras.forEach(function (c) { if (c.deviceId === nextId) nextCam = c; });
+    if (nextCam) {
+      var nf = cameraFacingFrom(nextCam.label);
+      if (nf === "front") facingMode = "user";
+      else if (nf === "back") facingMode = "environment";
+    }
+    stopStream();
+    startCamera(nextId);
+  });
 
   video.addEventListener("canplay", function () {
     if (stream && video.paused) {
@@ -2028,12 +2160,29 @@
     else startCamera();
   });
   flipBtn.addEventListener("click", function () {
-    facingMode = facingMode === "user" ? "environment" : "user";
-    /* 전면은 거울처럼, 후면은 보이는 그대로 찍혀요. */
-    mirrorToggle.checked = facingMode === "user";
-    video.classList.toggle("mirror", mirrorToggle.checked);
-    stopStream();   /* 켜진 채로 또 켜면 폰에서 실패할 수 있어요 */
-    startCamera();
+    if (cameras.length >= 2) {
+      /* 카메라가 두 개 이상이면 다음 카메라로 (deviceId 순서대로 돌아가며) */
+      var current = -1;
+      cameras.forEach(function (c, i) { if (c.deviceId === activeDeviceId) current = i; });
+      var next = cameras[(current + 1) % cameras.length];
+      if (!next) return;
+      var nf = cameraFacingFrom(next.label);
+      if (nf === "front") facingMode = "user";
+      else if (nf === "back") facingMode = "environment";
+      else facingMode = (facingMode === "user" ? "environment" : "user");
+      /* 전면은 거울처럼, 후면은 보이는 그대로 찍혀요. */
+      mirrorToggle.checked = (facingMode === "user");
+      video.classList.toggle("mirror", mirrorToggle.checked);
+      stopStream();   /* 켜진 채로 또 켜면 폰에서 실패할 수 있어요 */
+      startCamera(next.deviceId);
+    } else {
+      facingMode = facingMode === "user" ? "environment" : "user";
+      /* 전면은 거울처럼, 후면은 보이는 그대로 찍혀요. */
+      mirrorToggle.checked = facingMode === "user";
+      video.classList.toggle("mirror", mirrorToggle.checked);
+      stopStream();   /* 켜진 채로 또 켜면 폰에서 실패할 수 있어요 */
+      startCamera();
+    }
   });
   document.getElementById("retakeBtn").addEventListener("click", function () {
     if (primaryMode === "native") openNativeCamera();
