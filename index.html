@@ -422,11 +422,6 @@
           </div>
         </div>
 
-        <div class="mt hidden" id="camSelectWrap">
-          <label class="fieldLabel" for="camSelect">카메라 고르기</label>
-          <select id="camSelect"></select>
-        </div>
-
 <div class="toggleGrid">
         <div class="toggleRow">
           <div>
@@ -1957,8 +1952,6 @@
   var camStartRow = document.getElementById("camStartRow");
   var camLiveRow = document.getElementById("camLiveRow");
   var retakeRow = document.getElementById("retakeRow");
-  var camSelectWrap = document.getElementById("camSelectWrap");
-  var camSelect = document.getElementById("camSelect");
 
   function setCamMsg(text, isError) {
     camMsg.textContent = text;
@@ -2038,6 +2031,23 @@
     if (/environment|\brear\b|\bback\b|후면/.test(text)) return "back";
     if (/\buser\b|\bfront\b|전면/.test(text)) return "front";
     return "";
+  }
+  /* 안드로이드 크롬은 갤럭시 S24처럼 앞면·뒷면 렌즈를 여러 개(앞면 ×2, 뒷면 ×2) 돌려줘요.
+     같은 쪽 렌즈를 몇 번씩 돌지 않도록, 그쪽에서 가장 앞 번호(기본 렌즈) 한 대만 골라요.
+     "camera2 1, facing front" → 앞 번호 1이 기본이고, 번호가 없는 이름은 먼저 나온 순서를 써요. */
+  function cameraRank(label) {
+    var m = /camera2\s+(\d+)/i.exec(String(label || ""));
+    return m ? parseInt(m[1], 10) : 999;
+  }
+  function pickPrimaryCamera(side) {
+    var best = null, bestRank = Infinity;
+    for (var i = 0; i < cameras.length; i++) {
+      var c = cameras[i];
+      if (cameraFacingFrom(c.label) !== side) continue;
+      var r = cameraRank(c.label);
+      if (r < bestRank) { best = c; bestRank = r; }
+    }
+    return best;
   }
   function updateSwitchCamBtn() {
     var live = !!stream;
@@ -2145,6 +2155,9 @@
       });
   }
 
+  /* 카메라 목록만 조용히 새로 받아 둬요(🔄 앞/뒤가 앞면·뒷면을 고를 때 씀).
+     '카메라 고르기' 드롭다운은 갤럭시처럼 앞면·뒷면이 여러 렌즈로 두 번씩 보여
+     헷갈려서 없앴어요. 앞/뒤 바꾸기는 🔄 버튼 하나로만 해요. */
   function refreshCamList() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
     navigator.mediaDevices.enumerateDevices().then(function (devices) {
@@ -2158,33 +2171,8 @@
         if (st.deviceId) activeDeviceId = st.deviceId;
       }
       updateSwitchCamBtn();
-      if (cams.length < 2) { camSelectWrap.classList.add("hidden"); return; }
-      var current = activeDeviceId || (stream && stream.getVideoTracks()[0] ? stream.getVideoTracks()[0].getSettings().deviceId : "");
-      camSelect.innerHTML = "";
-      cams.forEach(function (cam, i) {
-        var opt = document.createElement("option");
-        opt.value = cam.deviceId;
-        /* 안드로이드의 영어 원문(camera2 0, facing front) 대신 짧은 한글 이름으로 보여 줘요 */
-        var cf = cameraFacingFrom(cam.label);
-        opt.textContent = cf === "front" ? "앞면 카메라" : cf === "back" ? "뒷면 카메라" : (cam.label || ("카메라 " + (i + 1)));
-        if (cam.deviceId === current) opt.selected = true;
-        camSelect.appendChild(opt);
-      });
-      camSelectWrap.classList.remove("hidden");
     }).catch(function () { /* 목록을 못 가져와도 촬영은 계속 */ });
   }
-  camSelect.addEventListener("change", function () {
-    var nextId = camSelect.value;
-    var nextCam = null;
-    cameras.forEach(function (c) { if (c.deviceId === nextId) nextCam = c; });
-    if (nextCam) {
-      var nf = cameraFacingFrom(nextCam.label);
-      if (nf === "front") facingMode = "user";
-      else if (nf === "back") facingMode = "environment";
-    }
-    stopStream();
-    startCamera(nextId);
-  });
 
   video.addEventListener("canplay", function () {
     if (stream && video.paused) {
@@ -2205,20 +2193,18 @@
     var targetSide = facingMode === "user" ? "front" : "back";
     var nextId = "";
     var labelsKnown = cameras.some(function (c) { return !!cameraFacingFrom(c.label); });
-    if (cameras.length >= 2) {
-      /* 이름이 앞면/뒷면으로 적혀 있으면 그 반대쪽 카메라를 골라요 */
-      for (var i = 0; i < cameras.length; i++) {
-        if (cameras[i].deviceId !== activeDeviceId && cameraFacingFrom(cameras[i].label) === targetSide) {
-          nextId = cameras[i].deviceId; break;
-        }
-      }
-      /* 이름이 비어 있으면(안드로이드 크롬) 다음 카메라로 돌려요 */
-      if (!nextId && !labelsKnown) {
-        var cur = -1;
-        cameras.forEach(function (c, i) { if (c.deviceId === activeDeviceId) cur = i; });
-        var n = cameras[(cur + 1) % cameras.length];
-        if (n && n.deviceId && n.deviceId !== activeDeviceId) nextId = n.deviceId;
-      }
+    if (labelsKnown) {
+      /* 이름에 앞면/뒷면이 적혀 있으면(폰·요즘 웹캠) 그쪽의 기본 카메라 한 대만 골라요.
+         같은 쪽 렌즈가 여러 개(앞면 ×2, 뒷면 ×2)여도 그 사이를 돌지 않아요. */
+      var primary = pickPrimaryCamera(targetSide);
+      if (primary && primary.deviceId !== activeDeviceId) nextId = primary.deviceId;
+    } else if (cameras.length >= 2 && !touchOrMobile()) {
+      /* 이름이 비어 있는 컴퓨터(웹캠 여러 개·실물화상기)에서만 다음 카메라로 돌려요.
+         폰은 이름이 비어 있어도 facingMode로 앞/뒤를 정확히 바꿔요(같은 쪽 렌즈를 돌지 않게). */
+      var cur = -1;
+      cameras.forEach(function (c, i) { if (c.deviceId === activeDeviceId) cur = i; });
+      var n = cameras[(cur + 1) % cameras.length];
+      if (n && n.deviceId && n.deviceId !== activeDeviceId) nextId = n.deviceId;
     }
     stopStream();   /* 켜진 트랙을 먼저 끄고 새 카메라를 열어요 */
     cameraFacing = "";
@@ -2226,7 +2212,7 @@
     else startCamera();   /* facingMode(user/environment)로 앞뒤를 바꿔 켜요 */
   });
   document.getElementById("retakeBtn").addEventListener("click", function () {
-    startCamera(camSelect.value || undefined);
+    startCamera(activeDeviceId || undefined);
   });
   document.getElementById("camOffBtn").addEventListener("click", function () {
     stopStream();
